@@ -23,7 +23,8 @@ interface SceneRefs {
 export default function Viewer3D({ geometry, onStatus }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const refs = useRef<SceneRefs | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loadingText, setLoadingText] = useState<string | null>(null);
+  const [viewerError, setViewerError] = useState<string | null>(null);
   const [wireframe, setWireframe] = useState(false);
   const [meshTriangles, setMeshTriangles] = useState<number | null>(null);
 
@@ -122,15 +123,25 @@ export default function Viewer3D({ geometry, onStatus }: Props) {
       r.mesh = null;
     }
     setMeshTriangles(null);
-    if (!geometry || !isStl(geometry.filename, geometry.format)) return;
+    setViewerError(null);
+    const stl = geometry ? isStl(geometry.filename, geometry.format) : false;
+    const stepFile = geometry ? isStep(geometry.filename, geometry.format) : false;
+    if (!geometry || (!stl && !stepFile)) return;
 
     let cancelled = false;
-    setLoading(true);
+    setLoadingText('Loading geometry…');
     api
       .geometryFile(geometry.id)
-      .then((bytes) => {
-        if (cancelled || !refs.current) return;
-        const geo = parseStl(bytes);
+      .then(async (bytes) => {
+        if (cancelled) return null;
+        if (stl) return parseStl(bytes);
+        // Lazy-load the OpenCascade WASM tessellator only for STEP files.
+        setLoadingText('Tessellating STEP…');
+        const { parseStep } = await import('../step');
+        return parseStep(bytes);
+      })
+      .then((geo) => {
+        if (cancelled || !geo || !refs.current) return;
         const material = new THREE.MeshStandardMaterial({
           color: 0x7fb2e5,
           metalness: 0.05,
@@ -141,15 +152,20 @@ export default function Viewer3D({ geometry, onStatus }: Props) {
         const mesh = new THREE.Mesh(geo, material);
         refs.current.mesh = mesh;
         refs.current.scene.add(mesh);
-        setMeshTriangles(geo.getAttribute('position').count / 3);
+        const index = geo.getIndex();
+        setMeshTriangles(
+          (index ? index.count : geo.getAttribute('position').count) / 3,
+        );
         fitCamera(mesh);
         onStatus(`Loaded ${geometry.filename} in viewer.`);
       })
       .catch((err) => {
-        if (!cancelled) onStatus(`Viewer: ${errorMessage(err)}`, 'error');
+        if (cancelled) return;
+        setViewerError(errorMessage(err));
+        onStatus(`Viewer: ${errorMessage(err)}`, 'error');
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) setLoadingText(null);
       });
     return () => {
       cancelled = true;
@@ -174,8 +190,10 @@ export default function Viewer3D({ geometry, onStatus }: Props) {
     }
   };
 
-  const step = geometry ? isStep(geometry.filename, geometry.format) : false;
-  const unsupported = geometry && !isStl(geometry.filename, geometry.format) && !step;
+  const unsupported =
+    geometry &&
+    !isStl(geometry.filename, geometry.format) &&
+    !isStep(geometry.filename, geometry.format);
 
   return (
     <div className="viewer">
@@ -200,26 +218,24 @@ export default function Viewer3D({ geometry, onStatus }: Props) {
         <div className="viewer-placeholder">
           <p>No geometry selected.</p>
           <p className="muted">
-            Create or select a project, upload an STL file, then select it to view it here.
-            Drag to orbit, scroll to zoom, right-drag to pan.
+            Create or select a project, upload an STL or STEP file, then select it to view
+            it here. Drag to orbit, scroll to zoom, right-drag to pan.
           </p>
         </div>
       )}
-      {geometry && step && (
+      {geometry && viewerError && (
         <div className="viewer-placeholder">
           <p>{geometry.filename}</p>
-          <p className="muted">
-            STEP geometry — metadata is shown in the inspector; preview not generated in v0.1.
-          </p>
+          <p className="muted">Preview failed: {viewerError}</p>
         </div>
       )}
       {unsupported && (
         <div className="viewer-placeholder">
           <p>{geometry.filename}</p>
-          <p className="muted">Preview is available for STL geometry in v0.1.</p>
+          <p className="muted">Preview is available for STL and STEP geometry.</p>
         </div>
       )}
-      {loading && <div className="viewer-loading">Loading geometry…</div>}
+      {loadingText && <div className="viewer-loading">{loadingText}</div>}
     </div>
   );
 }

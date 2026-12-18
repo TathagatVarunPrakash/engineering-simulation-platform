@@ -35,9 +35,12 @@ before acting on them.
   - STL: real parser (ASCII and binary). Triangle count, bounding box,
     surface area, signed volume, watertight / manifold checks are computed
     from the actual mesh and shown in a Three.js preview.
-  - STEP: metadata-only handling in v0.1. The file is stored and basic
-    header metadata is extracted; no preview mesh is generated (see
-    `docs/decision_log.md` for why no CAD kernel is bundled yet).
+  - STEP: the file is stored and basic header metadata is extracted by
+    the backend; the 3D preview tessellates it in the browser with
+    OpenCascade compiled to WebAssembly (`occt-import-js`, lazy-loaded
+    only when a STEP file is selected, bundled for offline use). Preview
+    coordinates are millimetres, converted from the units declared in
+    the file. A sample is at `sample_data/cad/sample_box.step`.
 - **Materials** — versioned material records (edits create a new version,
   old versions stay readable), with unit validation against an allowlist
   (e.g. `kg/m3`, `Pa`, `MPa`, `GPa`, dimensionless `-`).
@@ -172,8 +175,9 @@ A five-minute end-to-end check using only the shipped sample data:
 3. **Geometry:** upload `sample_data/cad/polymer_tensile_specimen.stl`.
    Confirm the reported triangle count, bounding box
    (100 × 20 × 3 mm) and watertight status, and rotate the 3D preview.
-   Optionally also upload any `.step` / `.stp` file to see the
-   metadata-only handling (no preview is generated in v0.1).
+   Optionally also upload `sample_data/cad/sample_box.step` (a
+   10 × 10 × 10 mm cube, 12 triangles) and confirm it renders in the
+   3D preview after a brief "Tessellating STEP…" pause.
 4. **Materials:** create a material from
    `sample_data/materials/epoxy_sample.json` (and, if you like,
    `silicone_sample.json`). Note the values are illustrative. Edit a
@@ -243,7 +247,8 @@ engineering-simulation-platform/
 
 Deliberately not in v0.1 (see `docs/decision_log.md`):
 
-- STEP tessellation / preview and any CAD kernel (OpenCascade) integration;
+- backend CAD-kernel integration (STEP preview tessellation runs in the
+  browser via OpenCascade WASM; the backend still stores STEP metadata only);
 - general meshing (Gmsh) and 2D/3D finite-element analysis;
 - database migrations (Alembic) — v0.1 uses `create_all`;
 - user accounts, authentication and multi-user / hosted deployment;

@@ -81,13 +81,13 @@ def test_step_parse_and_reject(client, project):
     assert r.status_code == 201, r.text
     g = r.json()
     assert g["file_format"] == "step"
-    assert g["preview_status"] == "not_generated"
+    assert g["preview_status"] == "client"
     assert g["metadata"]["header"]["file_schema"] == ["AP214IS"]
     assert "bracket.step" in g["metadata"]["header"]["file_name"]
     types = {e["type"]: e["count"] for e in g["metadata"]["entity_types"]}
     assert types["CARTESIAN_POINT"] == 2
     assert g["bbox"]["size"] == [10.0, 20.0, 30.0]
-    assert any("not generated" in w for w in g["warnings"])
+    assert not any("not generated" in w for w in g["warnings"])
     assert upload(client, pid, b"STEP without header", filename="x.stp").status_code == 422
 
 

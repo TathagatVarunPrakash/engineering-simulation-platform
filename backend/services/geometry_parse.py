@@ -1,7 +1,7 @@
 """Real STL parsing (binary + ASCII) and STEP header/entity inspection.
 
-STEP in v0.1: the original file is stored and inspected only; no mesh
-preview or conversion is generated (preview_status="not_generated").
+STEP: the original file is stored and inspected here; the 3D preview is
+tessellated client-side in the web viewer (preview_status="client").
 """
 from __future__ import annotations
 
@@ -148,7 +148,7 @@ def parse_step(data: bytes, unit: str) -> dict:
     file_schema = _header_field(text, "FILE_SCHEMA")
     entities = Counter(_ENTITY_RE.findall(text))
     points = [tuple(float(x) for x in m) for m in _CARTESIAN_RE.findall(text)]
-    warnings = ["STEP preview/conversion is not generated in v0.1; original file stored only"]
+    warnings = []
     if not points:
         warnings.append("no CARTESIAN_POINT coordinates found; bounding box unavailable")
     return {
@@ -157,7 +157,7 @@ def parse_step(data: bytes, unit: str) -> dict:
         "watertight": None,
         "degenerate_triangle_count": None,
         "warnings": warnings,
-        "preview_status": "not_generated",
+        "preview_status": "client",
         "header": {"file_name": file_name, "file_schema": file_schema},
         "entity_count": int(sum(entities.values())),
         "entity_types": [{"type": t, "count": c} for t, c in entities.most_common(20)],

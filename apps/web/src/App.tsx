@@ -285,7 +285,7 @@ export default function App() {
             {projectId === null ? (
               <p className="muted">Select a project to see its geometry.</p>
             ) : geometries.length === 0 ? (
-              <p className="muted">No geometry uploaded yet. STL is previewed in 3D; STEP shows metadata.</p>
+              <p className="muted">No geometry uploaded yet. STL and STEP files are previewed in 3D.</p>
             ) : (
               <ul className="select-list">
                 {geometries.map((g) => (
@@ -387,7 +387,7 @@ export default function App() {
                       </tbody>
                     </table>
                     {isStep(geometry.filename, geometry.format) && (
-                      <p className="muted">STEP preview not generated in v0.1 — metadata only.</p>
+                      <p className="muted">STEP geometry is tessellated in the browser for the 3D preview (millimetres, converted from the units declared in the file).</p>
                     )}
                     {(geometry.warnings ?? []).length > 0 && (
                       <div className="warnings">
