@@ -1,0 +1,89 @@
+name: Build Windows exe
+
+# PyInstaller cannot cross-compile: the Windows .exe must be built on
+# Windows. This workflow does that on a GitHub-hosted Windows runner and
+# uploads EngineeringSimulationPlatform.exe as a downloadable artifact.
+# After pushing: GitHub repo -> Actions -> "Build Windows exe" -> latest
+# run -> Artifacts -> download EngineeringSimulationPlatform-windows.
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Set up Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Build frontend
+        working-directory: apps/web
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install backend + packaging dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -r packaging/requirements-packaging.txt
+
+      - name: Run backend tests
+        run: python -m pytest -q
+
+      - name: Build single-file exe with PyInstaller
+        run: pyinstaller packaging/EngineeringSimulationPlatform.spec --noconfirm
+
+      - name: Smoke-test the exe (headless)
+        shell: pwsh
+        run: |
+          $dataDir = Join-Path $env:RUNNER_TEMP "esp-smoke-data"
+          $proc = Start-Process -FilePath "dist\EngineeringSimulationPlatform.exe" `
+            -ArgumentList "--no-browser", "--port", "8877", "--data-dir", $dataDir `
+            -PassThru -NoNewWindow
+          try {
+            $ok = $false
+            foreach ($i in 1..60) {
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:8877/health" -TimeoutSec 2
+                if ($health.status -eq "ok") { $ok = $true; break }
+              } catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $ok) { throw "exe did not answer /health" }
+            $home = Invoke-WebRequest -Uri "http://127.0.0.1:8877/" -TimeoutSec 5
+            if ($home.StatusCode -ne 200) { throw "homepage not served" }
+            $body = @{ name = "CI_Smoke_Project" } | ConvertTo-Json
+            $project = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8877/api/projects" `
+              -ContentType "application/json" -Body $body
+            if (-not $project.id) { throw "project creation failed" }
+            Write-Host "Smoke OK: health, homepage, project id $($project.id)"
+          } finally {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Upload exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: EngineeringSimulationPlatform-windows
+          path: dist/EngineeringSimulationPlatform.exe
+          if-no-files-found: error
+          retention-days: 90
