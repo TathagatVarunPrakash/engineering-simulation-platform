@@ -18,14 +18,16 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from . import __version__
-from .config import Settings, resolve_frontend_dir
+from .config import Settings, resolve_frontend_dir, seed_defaults_enabled
 from .models import Base
-from .routers import analysis, environment, geometry, materials, projects
+from .routers import (analysis, environment, geometry, materials,
+                      projects, propellant)
+from .services.seed import seed_defaults as _seed_defaults
 
 SERVICE_NAME = "engineering-simulation-platform"
 
 
-def create_app(data_dir=None, database_url=None) -> FastAPI:
+def create_app(data_dir=None, database_url=None, seed_defaults=None) -> FastAPI:
     settings = Settings.resolve(data_dir=data_dir, database_url=database_url)
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     connect_args = ({"check_same_thread": False}
@@ -38,6 +40,15 @@ def create_app(data_dir=None, database_url=None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = sessionmaker(bind=engine, autoflush=False,
                                              expire_on_commit=False)
+
+    # Seed the HTPB/AP propellant preset + default grain project
+    # (idempotent by name; ESP_SEED_DEFAULTS=0 disables, tests pass
+    # seed_defaults=False explicitly).
+    if seed_defaults is None:
+        seed_defaults = seed_defaults_enabled()
+    if seed_defaults:
+        app.state.seed_result = _seed_defaults(
+            app.state.session_factory, settings.data_dir)
 
     app.add_middleware(
         CORSMiddleware,
@@ -67,7 +78,8 @@ def create_app(data_dir=None, database_url=None) -> FastAPI:
     def health():
         return {"status": "ok", "service": SERVICE_NAME, "version": __version__}
 
-    for module in (projects, geometry, materials, environment, analysis):
+    for module in (projects, geometry, materials, environment, analysis,
+                   propellant):
         app.include_router(module.router, prefix="/api")
 
     # Serve the built frontend same-origin when it exists (packaged exe,

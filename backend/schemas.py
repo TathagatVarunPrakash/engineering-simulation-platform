@@ -10,7 +10,8 @@ from .services.analysis import validate_variable
 from .services.units import validate_property, validate_unit
 
 MATERIAL_CATEGORIES = {"polymer", "elastomer", "composite", "metal",
-                       "ceramic", "thermoplastic", "silicone", "epoxy"}
+                       "ceramic", "thermoplastic", "silicone", "epoxy",
+                       "propellant"}
 GEOMETRY_UNITS = {"mm", "cm", "m", "in"}
 
 
@@ -135,4 +136,30 @@ class BenchmarkBarRequest(BaseModel):
         for n in self.element_counts:
             if n < 1 or n > 100000:
                 raise ValueError("each element count must be between 1 and 100000")
+        return self
+
+
+class BallisticsRequest(BaseModel):
+    """Internal-ballistics estimate. Give pressure, throat area, or
+    both (both: burn rate at the stated pressure, equilibrium pressure
+    reported alongside). Defaults: default grain burning area/web."""
+    pressure_mpa: Optional[float] = Field(default=None, gt=0)
+    grain_temperature_c: float = 20.0
+    burning_area_m2: Optional[float] = Field(default=None, gt=0)
+    throat_area_m2: Optional[float] = Field(default=None, gt=0)
+    thrust_coefficient: float = Field(default=1.5, gt=0)
+    web_thickness_mm: Optional[float] = Field(default=None, gt=0)
+    material_id: Optional[str] = None
+    project_id: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _validate(self):
+        if self.pressure_mpa is None and self.throat_area_m2 is None:
+            raise ValueError(
+                "give pressure_mpa, throat_area_m2, or both")
+        for v in (self.pressure_mpa, self.grain_temperature_c,
+                  self.burning_area_m2, self.throat_area_m2,
+                  self.thrust_coefficient, self.web_thickness_mm):
+            if v is not None and not math.isfinite(v):
+                raise ValueError("ballistics inputs must be finite")
         return self

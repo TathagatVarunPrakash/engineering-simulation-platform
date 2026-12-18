@@ -16,10 +16,11 @@ import MaterialsPanel from './components/MaterialsPanel';
 import EnvironmentPanel from './components/EnvironmentPanel';
 import UncertaintyPanel from './components/UncertaintyPanel';
 import BenchmarkPanel from './components/BenchmarkPanel';
+import PropellantPanel from './components/PropellantPanel';
 import { fmt, vec } from './format';
 import { isStep } from './stl';
 
-type Tab = 'inspector' | 'environment' | 'uncertainty' | 'benchmark';
+type Tab = 'inspector' | 'environment' | 'uncertainty' | 'benchmark' | 'propellant';
 type StatusKind = 'info' | 'error';
 
 interface LogEntry {
@@ -339,6 +340,7 @@ export default function App() {
                 ['environment', 'Environment'],
                 ['uncertainty', 'Uncertainty'],
                 ['benchmark', 'Benchmark'],
+                ['propellant', 'Propellant'],
               ] as Array<[Tab, string]>
             ).map(([key, label]) => (
               <button
@@ -445,6 +447,9 @@ export default function App() {
             <UncertaintyPanel projectId={projectId} onStatus={onStatus} />
           )}
           {tab === 'benchmark' && <BenchmarkPanel projectId={projectId} onStatus={onStatus} />}
+          {tab === 'propellant' && (
+            <PropellantPanel projectId={projectId} materials={materials} onStatus={onStatus} />
+          )}
         </aside>
       </div>
 

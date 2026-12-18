@@ -24,6 +24,8 @@ GENERAL_ALLOWED_UNITS = {
     # misc benign
     "kg", "g", "s", "mm2", "m2", "N", "J", "W", "Hz",
     "g/mol", "mol/L", "cP", "Pa*s", "mPa*s",
+    # propellant / ballistics
+    "mm/s", "m/s", "mm/s/MPa^n", "1/C",
 }
 
 # (keywords in property name, allowed units) — first match wins.

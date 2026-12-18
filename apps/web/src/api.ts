@@ -58,6 +58,8 @@ export interface MaterialProperty {
   value: number;
   unit: string;
   source?: string;
+  notes?: string;
+  temperature_c?: number;
 }
 
 export interface Material {
@@ -142,6 +144,40 @@ export interface BenchmarkResult {
     | { tip_displacement_mm?: number; displacement_mm?: number; [key: string]: unknown };
   analytical_tip_displacement_mm?: number;
   results?: BenchmarkRow[];
+  [key: string]: unknown;
+}
+
+export interface BallisticsRequest {
+  pressure_mpa?: number;
+  grain_temperature_c?: number;
+  burning_area_m2?: number;
+  throat_area_m2?: number;
+  thrust_coefficient?: number;
+  web_thickness_mm?: number;
+  material_id?: Id;
+  project_id?: Id;
+}
+
+export interface BallisticsResult {
+  operating_pressure_mpa: number;
+  equilibrium_pressure_mpa: number | null;
+  burn_rate_mm_s: number;
+  mass_generation_rate_kg_s: number;
+  burn_time_s: number;
+  kn_ratio: number | null;
+  thrust_n: number | null;
+  formulas?: Record<string, string>;
+  assumptions?: string[];
+  [key: string]: unknown;
+}
+
+export interface PropellantDefaults {
+  model: { filename: string; bbox_mm: number[] };
+  burning_area_m2: number;
+  web_thickness_mm: number;
+  default_pressure_mpa: number;
+  default_grain_temperature_c: number;
+  default_thrust_coefficient: number;
   [key: string]: unknown;
 }
 
@@ -296,6 +332,14 @@ export const api = {
 
   runBenchmarkBar: (body: BenchmarkRequest) =>
     request<BenchmarkResult>('/api/benchmark/bar', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  propellantDefaults: () =>
+    request<PropellantDefaults>('/api/propellant/defaults'),
+  runBallistics: (body: BallisticsRequest) =>
+    request<BallisticsResult>('/api/propellant/ballistics', {
       method: 'POST',
       body: JSON.stringify(body),
     }),

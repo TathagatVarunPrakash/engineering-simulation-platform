@@ -12,7 +12,9 @@ from backend.main import create_app  # noqa: E402
 
 @pytest.fixture()
 def client(tmp_path):
-    app = create_app(data_dir=tmp_path / "data")
+    # Seeding off: these tests assume an empty database.
+    # Seeded defaults are covered in test_propellant.py.
+    app = create_app(data_dir=tmp_path / "data", seed_defaults=False)
     with TestClient(app) as c:
         yield c
 

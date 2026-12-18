@@ -56,6 +56,29 @@ def resolve_frontend_dir() -> Path | None:
     return None
 
 
+def resolve_sample_data_dir() -> Path | None:
+    """Locate the shipped sample_data/ (material presets, default grain).
+
+    PyInstaller bundle first (the spec ships sample_data/ at the bundle
+    root), then the repo checkout. None if neither exists - seeding then
+    skips quietly instead of failing startup.
+    """
+    bundle = getattr(sys, "_MEIPASS", None)
+    candidates = ([Path(bundle) / "sample_data"] if bundle else []) + [
+        REPO_ROOT / "sample_data"]
+    for candidate in candidates:
+        if candidate.is_dir():
+            return candidate.resolve()
+    return None
+
+
+def seed_defaults_enabled() -> bool:
+    """ESP_SEED_DEFAULTS: seed the HTPB/AP material + default grain
+    project on startup unless set to 0/false/no/off."""
+    return os.environ.get("ESP_SEED_DEFAULTS", "1").strip().lower() \
+        not in {"0", "false", "no", "off"}
+
+
 @dataclass
 class Settings:
     data_dir: Path

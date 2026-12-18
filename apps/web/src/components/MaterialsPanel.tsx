@@ -190,6 +190,7 @@ export default function MaterialsPanel({
                   <div className="muted" key={i}>
                     {p.name}: {fmt(p.value)} {p.unit}
                     {p.source ? ` (${p.source})` : ''}
+                    {p.notes ? <div>{p.notes}</div> : null}
                   </div>
                 ))}
               </li>
