@@ -69,8 +69,8 @@ jobs:
               } catch { Start-Sleep -Seconds 1 }
             }
             if (-not $ok) { throw "exe did not answer /health" }
-            $home = Invoke-WebRequest -Uri "http://127.0.0.1:8877/" -TimeoutSec 5
-            if ($home.StatusCode -ne 200) { throw "homepage not served" }
+            $homePage = Invoke-WebRequest -Uri "http://127.0.0.1:8877/" -TimeoutSec 5
+            if ($homePage.StatusCode -ne 200) { throw "homepage not served" }
             $body = @{ name = "CI_Smoke_Project" } | ConvertTo-Json
             $project = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8877/api/projects" `
               -ContentType "application/json" -Body $body
