@@ -1,0 +1,32 @@
+{
+  "name": "Epoxy (sample)",
+  "category": "epoxy",
+  "source": "Illustrative example values for demonstration only - not measured data and not for design use.",
+  "properties": {
+    "density": {
+      "value": 1150,
+      "unit": "kg/m3",
+      "note": "typical cured epoxy, illustrative"
+    },
+    "youngs_modulus": {
+      "value": 3.0,
+      "unit": "GPa",
+      "note": "room temperature, illustrative"
+    },
+    "poissons_ratio": {
+      "value": 0.35,
+      "unit": "-",
+      "note": "dimensionless, illustrative"
+    },
+    "thermal_expansion_coefficient": {
+      "value": 6e-05,
+      "unit": "1/K",
+      "note": "below Tg, illustrative"
+    },
+    "glass_transition_temperature": {
+      "value": 80,
+      "unit": "degC",
+      "note": "illustrative"
+    }
+  }
+}

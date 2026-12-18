@@ -1,0 +1,4 @@
+# Desktop shell only (apps/desktop). The backend and web frontend have
+# their own dependency files; nothing here is needed to run those.
+# Pinned-ish: PySide6 6.7+ provides QtWebEngine for the embedded web view.
+PySide6>=6.7,<6.9

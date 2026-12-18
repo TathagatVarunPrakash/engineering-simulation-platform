@@ -1,0 +1,3 @@
+# Packaging only (not needed to run from source).
+# Pinned range: PyInstaller 6.x onefile builds are the tested route.
+pyinstaller>=6.11,<7
